@@ -1,0 +1,86 @@
+<HTML>
+<HEAD>
+	<TITLE>Eliza (elizabot.js)</TITLE>
+	<SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript" SRC="./elizabot.js"></SCRIPT>
+	<SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript" SRC="./elizadata.js"></SCRIPT>
+
+<SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript">
+<!--
+
+var eliza = new ElizaBot(true);
+var elizaLines = new Array();
+
+var displayCols = 60;
+var displayRows = 20;
+var replyDelay = 1000; // 遅延時間（ミリ秒: 1000 = 1秒）
+
+function elizaReset() {
+	eliza.reset();
+	elizaLines.length = 0;
+	elizaStep();
+}
+
+// 画面（textarea）の更新処理を共通化
+function updateDisplay(f) {
+	var temp  = new Array();
+	var l = 0;
+	for (var i=elizaLines.length-1; i>=0; i--) {
+		l += 1 + Math.floor(elizaLines[i].length/displayCols);
+		if (l >= displayRows) break;
+		else temp.push(elizaLines[i]);
+	}
+	elizaLines = temp.reverse();
+	f.e_display.value = elizaLines.join('\n');
+}
+
+function elizaStep() {
+	var f = document.forms.e_form;
+	var userinput = f.e_input.value;
+	if (eliza.quit) {
+		f.e_input.value = '';
+		if (confirm("This session is over.\nStart over?")) elizaReset();
+		f.e_input.focus();
+		return;
+	}
+	else if (userinput != '') {
+		// 1. まずユーザーの発言だけを即座に表示
+		var usr = 'YOU:   ' + userinput;
+		elizaLines.push(usr);
+		updateDisplay(f);
+
+		// 2. 指定時間後にELIZAの応答を生成・表示
+		window.setTimeout(function() {
+			var rpl = 'ELIZA: ' + eliza.transform(userinput);
+			elizaLines.push(rpl);
+			updateDisplay(f);
+		}, replyDelay);
+	}
+	else if (elizaLines.length == 0) {
+		// no input and no saved lines -> output initial
+		var initial = 'ELIZA: ' + eliza.getInitial();
+		elizaLines.push(initial);
+		f.e_display.value = initial + '\n';
+	}
+	f.e_input.value = '';
+	f.e_input.focus();
+}
+
+//-->
+</SCRIPT>
+</HEAD>
+
+<BODY  onload="window.setTimeout('elizaReset()',100)"><A NAME="top"></A>
+
+<h1>Eliza, the Rogerian Therapist</h1>
+<CENTER>
+<TABLE BORDER="0" CELLSPACING="10" CELLPADDING="0">
+<FORM NAME="e_form" onsubmit="elizaStep();return false">
+<TR><TD COLSPAN="2"><TEXTAREA NAME="e_display" COLS="60" ROWS="20"></TEXTAREA></TD></TR>
+<TR VALIGN="middle">
+	<TD><INPUT TYPE="text" NAME="e_input" SIZE="50"></TD>
+	<TD ALIGN="right"><INPUT TYPE="submit" VALUE="&nbsp;Talk&nbsp;"> <INPUT TYPE="reset" VALUE="Reset" onClick="window.setTimeout('elizaReset()',100)"></TD>
+</TR>
+</FORM>
+</TABLE>
+</CENTER>
+</BODY></HTML>
